@@ -3,6 +3,7 @@
 #include "board.h"
 #include "queue_balok.h"
 #include "stack_aksi.h"
+#include "tree_clear.h"
 
 using namespace std;
 
@@ -14,6 +15,9 @@ int main() {
     StackAksi riwayatUndo;
     int counterIdBalok = 1;
     int counterAksi = 1;
+
+    TreeClear pohonClear;
+    initTreeClear(pohonClear);
 
     initGameState(gs);
     initAntreanAwal(antrean, counterIdBalok);
@@ -46,7 +50,7 @@ int main() {
 
         bool aksiValid = false;
 
-        if (pilihan == 1) { // Geser Kiri
+        if (pilihan == 1) {
             if (!cekTabrakan(gs, gs.aktif.bentuk, gs.aktif.posX - 1, gs.aktif.posY)) {
                 catatKeadaanSebelumAksi(riwayatUndo, gs.aktif, "GESER_KIRI", counterAksi);
                 gs.aktif.posX--;
@@ -54,7 +58,7 @@ int main() {
             } else {
                 cout << "[Tertahan] Tidak bisa geser kiri!\n";
             }
-        } else if (pilihan == 2) { // Geser Kanan
+        } else if (pilihan == 2) {
             if (!cekTabrakan(gs, gs.aktif.bentuk, gs.aktif.posX + 1, gs.aktif.posY)) {
                 catatKeadaanSebelumAksi(riwayatUndo, gs.aktif, "GESER_KANAN", counterAksi);
                 gs.aktif.posX++;
@@ -62,7 +66,7 @@ int main() {
             } else {
                 cout << "[Tertahan] Tidak bisa geser kanan!\n";
             }
-        } else if (pilihan == 3) { // Putar 90 Derajat
+        } else if (pilihan == 3) {
             int tempBentuk[4][4];
             putarMatriksBalok(gs.aktif.bentuk, tempBentuk);
             if (!cekTabrakan(gs, tempBentuk, gs.aktif.posX, gs.aktif.posY)) {
@@ -75,36 +79,34 @@ int main() {
             } else {
                 cout << "[Tertahan] Ruang tidak cukup untuk memutar balok!\n";
             }
-        } else if (pilihan == 4) { // Turun 1 Baris
+        } else if (pilihan == 4) {
             catatKeadaanSebelumAksi(riwayatUndo, gs.aktif, "TURUN", counterAksi);
             aksiValid = true;
-        } else if (pilihan == 5) { // Hard Drop
+        } else if (pilihan == 5) {
             while (!cekTabrakan(gs, gs.aktif.bentuk, gs.aktif.posX, gs.aktif.posY + 1)) {
                 gs.aktif.posY++;
             }
             kunciBalokKeArena(gs);
             gs.skor += gs.aktif.poinDasar;
-            prosesHapusBarisPenuh(gs);
+            prosesChainLineClear(gs, pohonClear);
             cekStatusAkhir(gs);
             perluBalokBaru = true;
-        } else if (pilihan == 6) { // Undo
+        } else if (pilihan == 6) {
             undoAksiTerakhir(riwayatUndo, gs);
         }
 
-        // Gravitasi otomatis turun 1 baris setelah aksi valid [1..4]
         if (aksiValid) {
             if (!cekTabrakan(gs, gs.aktif.bentuk, gs.aktif.posX, gs.aktif.posY + 1)) {
                 gs.aktif.posY++;
             } else {
                 kunciBalokKeArena(gs);
                 gs.skor += gs.aktif.poinDasar;
-                prosesHapusBarisPenuh(gs);
+                prosesChainLineClear(gs, pohonClear);
                 cekStatusAkhir(gs);
                 perluBalokBaru = true;
             }
         }
     }
-
 
     tampilkanArena(gs, riwayatUndo.count);
     if (gs.isMenang) cout << "\n=== SELAMAT! ANDA MENAMATKAN GAME TETRIS (STAGE CLEAR)! ===\n";
